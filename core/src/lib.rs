@@ -1,14 +1,12 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+// src/lib.rs
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+// Declaramos los submódulos
+mod models;
+mod ssh_client;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+// Inicializa las macros de UniFFI
+uniffi::setup_scaffolding!();
+
+// Exportamos públicamente el contenido de los módulos para que UniFFI los procese
+pub use models::*;
+pub use ssh_client::*;

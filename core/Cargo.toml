@@ -1,6 +1,15 @@
 [package]
-name = "core"
+name = "molex_core"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "molex_core"
 
 [dependencies]
+uniffi = { version = "0.28", features = ["cli"] }
+tokio = { version = "1.37", features = ["full"] }
+russh = "0.44"
+russh-keys = "0.44"
+async-trait = "0.1.92"
