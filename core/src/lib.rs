@@ -1,12 +1,18 @@
 // src/lib.rs
-
-// Declaramos los submódulos
 mod models;
 mod ssh_client;
+mod auth;
+mod shell;
+mod tunnel;
+mod metrics;
+mod screen; // <- Nuevo módulo para Fase 4
 
-// Inicializa las macros de UniFFI
 uniffi::setup_scaffolding!();
 
-// Exportamos públicamente el contenido de los módulos para que UniFFI los procese
 pub use models::*;
 pub use ssh_client::*;
+pub use auth::*;
+pub use shell::*;
+pub use tunnel::*;
+pub use metrics::*;
+pub use screen::*;  // <- Exportado para UniFFI
