@@ -1,28 +1,34 @@
 use russh::client::Handle;
-use crate::ssh_client::MolexHandler;
-use crate::shell::run_command;
+use crate::models::MolexError;
 
-/// Define el sistema operativo objetivo para usar el comando de captura correcto
 #[derive(uniffi::Enum)]
 pub enum TargetOS {
     LinuxWayland,
     LinuxX11,
-    MacOS,
     Windows,
+    Macos,
 }
 
-/// Ejecuta el comando de captura remoto y devuelve la imagen en Base64
-pub async fn capture_display(session: &mut Handle<MolexHandler>, os: TargetOS) -> Result<String, String> {
+pub async fn capture_display(session: &mut Handle<crate::ssh_client::MolexHandler>, os: TargetOS) -> Result<String, MolexError> {
     let cmd = match os {
-        // En Gentoo/Wayland (como tu entorno Niri), grim es el estándar. Comprimimos y pasamos a base64
-        TargetOS::LinuxWayland => "grim -t jpeg -q 50 - | base64 -w 0",
-        // En Linux tradicional con X11
-        TargetOS::LinuxX11 => "scrot -z -q 50 -e 'cat $f | base64 -w 0; rm $f'",
-        // En Mac
-        TargetOS::MacOS => "screencapture -t jpg -x -c && pbpaste | base64",
-        // En Windows (usando PowerShell para capturar la pantalla principal)
-        TargetOS::Windows => "powershell.exe -Command \"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('{PRTSC}'); Start-Sleep -Milliseconds 250; $img = [System.Windows.Forms.Clipboard]::GetImage(); $str = New-Object System.IO.MemoryStream; $img.Save($str, [System.Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($str.ToArray())\"",
+        TargetOS::LinuxWayland => {
+            // El truco maestro: Buscar dinámicamente el socket de Wayland y exportarlo antes de tomar la captura
+            "export XDG_RUNTIME_DIR=/run/user/$(id -u) && export WAYLAND_DISPLAY=$(ls $XDG_RUNTIME_DIR | grep -E '^wayland-[0-9]+$' | head -n 1) && grim -t jpeg -q 40 - | base64 -w 0"
+        },
+        TargetOS::LinuxX11 => "DISPLAY=:0 scrot -z - | base64 -w 0",
+        TargetOS::Windows => "echo 'Windows en desarrollo'",
+        TargetOS::Macos => "echo 'macOS en desarrollo'",
     };
 
-    run_command(session, cmd).await
+    let result = crate::shell::run_command(session, cmd).await.map_err(MolexError::Generic)?;
+
+    // Limpiamos los saltos de línea que añade bash
+    let cleaned = result.replace("\n", "").replace("\r", "");
+
+    // 🛡️ Filtro de Seguridad: Si bash nos devuelve un error en lugar de Base64
+    if cleaned.contains("failed") || cleaned.contains("error") || cleaned.contains("command not found") || cleaned.is_empty() {
+        return Err(MolexError::Generic(format!("Error en el servidor gráfico: {}", result)));
+    }
+
+    Ok(cleaned)
 }

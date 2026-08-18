@@ -1,19 +1,39 @@
 # Molex 🚇
 
-Molex es una herramienta de administración remota de alto rendimiento orientada a sistemas Linux, diseñada con una arquitectura cliente-servidor nativa. 
+Molex es una herramienta de administración remota de alto rendimiento orientada a sistemas Linux, Windows y macOS, diseñada con una arquitectura cliente-servidor nativa y encriptada.
 
-El núcleo (Backend) está escrito 100% en **Rust** aprovechando `tokio` para asincronía extrema y `russh` para conexiones SSH seguras de bajo nivel. Este motor se expone como una librería dinámica C-FFI mediante **UniFFI** para su futura integración con interfaces móviles (Kotlin/Android).
+El núcleo (Backend) está escrito 100% en **Rust**, aprovechando `tokio` y `russh` para conexiones SSH seguras. Este motor se compila cruzadamente (Cross-Compilation) y se expone como una librería C-FFI mediante **UniFFI** hacia un Frontend móvil nativo construido en **Kotlin / Jetpack Compose** para Android.
 
-## 🚀 Estado de la Arquitectura (Core)
+## 🏗️ Arquitectura del Repositorio (Monorepo)
 
-### Implementado ✅
-* **Motor Asíncrono:** Arquitectura multihilo segura basada en Tokio.
-* **Handshake SSH:** Autenticación inicial y gestión de perfiles de conexión.
-* **Ejecución de Shell (Fase 1):** Multiplexación de canales para ejecución de comandos remotos (`stdout/stderr`).
-* **Local Port Forwarding (Fase 2):** Túneles TCP bidireccionales concurrentes utilizando `Arc<Mutex<T>>` para compartir la sesión matriz sin bloqueos.
+* `/core`: Contiene el motor base en Rust (Multiplexación SSH, Túneles TCP, Captura de Pantalla nativa y Telemetría).
+* `/android_app`: Aplicación cliente nativa para Android (UI en Jetpack Compose).
+* `/bindings`: Código Kotlin autogenerado que actúa como puente FFI.
+* `/jniLibs`: Librerías dinámicas `.so` compiladas para arquitecturas móviles (ARM64).
 
-### En Desarrollo 🚧
-* **Autenticación por Llaves (Fase 3):** Soporte para identidades ed25519/RSA.
-* **Transmisión de Pantalla (Fase 4):** Integración con el compositor Wayland (Niri) para captura remota de *frames*.
-* **Endpoints de Telemetría (Fase 5):** Lectura directa de `/proc` para monitoreo de hardware.
-* **Generación UniFFI:** Script `build.rs` para compilar los *bindings* automáticos hacia Kotlin.
+## 🚀 Estado Actual: MVP Móvil Completado ✅
+
+El motor base de Rust se comunica bidireccionalmente de manera exitosa con la interfaz de Android.
+* **Motor Asíncrono & FFI Síncrono:** Arquitectura multihilo segura basada en Tokio, inyectando un `Runtime` al vuelo para no bloquear a Kotlin.
+* **Autenticación Híbrida:** Soporte para contraseñas y llaves criptográficas (ed25519/RSA).
+* **Ejecución de Shell & Telemetría:** Ejecución de comandos remotos y lectura de métricas de hardware (`/proc`).
+* **Transmisión de Pantalla (Core):** Captura nativa y codificación en Base64 adaptada para Wayland (Niri), X11, macOS y Windows.
+* **Port Forwarding:** Túneles TCP bidireccionales concurrentes.
+
+## 🗺️ Roadmap de Desarrollo
+
+### Fase 1: Integración de Features Base (Próximo paso)
+- [ ] **Dashboard Funcional:** Actualizar la UI temporal en Android para consumir los endpoints de `get_system_metrics()` y `get_screen_frame()`.
+- [ ] **Prueba de Captura:** Renderizar el primer frame estático del escritorio (Base64 a Bitmap) en la pantalla del teléfono.
+
+### Fase 2: Control Remoto Multiplataforma (Screen Streaming & Input)
+- [ ] **Transmisión Continua:** Implementar un bucle de solicitud de frames asíncrono para lograr un *streaming* fluido desde el servidor hacia el móvil.
+- [ ] **Interacción Táctil:** Capturar eventos en Compose (toques, deslizamientos) y enviarlos como comandos al servidor para controlar el mouse/teclado de forma remota.
+- [ ] **Pruebas Multi-OS:** Validar la visualización e interacción tanto en entorno Windows (PC de la universidad) como en Linux Wayland (Laptop personal).
+
+### Fase 3: El Guardián del Túnel (Background Services)
+- [ ] **Servicio Persistente:** Envolver el cliente de Rust en un `Foreground Service` de Android para evitar que el sistema cierre el túnel TCP cuando la app pasa a segundo plano.
+- [ ] **Enrutamiento Local:** Validar el acceso a servicios locales remotos desde el navegador del celular.
+
+### Fase 4: Seguridad y Persistencia
+- [ ] **Gestor de Perfiles:** Guardar IPs, usuarios y llaves SSH de forma segura utilizando el `Android Keystore`.

@@ -111,7 +111,7 @@ impl MolexClient {
                 &mut session, &self.profile.username, &self.profile.password, &self.profile.private_key
             ).await.map_err(MolexError::Generic)?;
 
-            crate::screen::capture_display(&mut session, os).await.map_err(MolexError::Generic)
+            crate::screen::capture_display(&mut session, os).await
         })
     }
 }

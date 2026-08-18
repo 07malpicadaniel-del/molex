@@ -46,9 +46,10 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-
-    // Nuestra dependencia nativa para Rust
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
     implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("androidx.compose.material:material-icons-extended")
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
