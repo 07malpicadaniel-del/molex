@@ -6,6 +6,7 @@ mod shell;
 mod tunnel;
 mod metrics;
 mod screen; // <- Nuevo módulo para Fase 4
+pub mod supabase;
 
 uniffi::setup_scaffolding!();
 
